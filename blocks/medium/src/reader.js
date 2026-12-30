@@ -1,8 +1,8 @@
 import { el, button, clip, icon } from "./dom.js"
 import { project } from "./records.js"
-import { newspaper, letter, facing } from "./editorial.js"
+import { newspaper, letter } from "./editorial.js"
 import { shelf, museum, atlas } from "./spatial.js"
-import { cards, feed, commonplace } from "./notes.js"
+import { cards, feed, wordCloud } from "./notes.js"
 import { radio } from "./radio.js"
 
 export const media = new Map([
@@ -14,8 +14,7 @@ export const media = new Map([
   ["Atlas", atlas],
   ["Radio", radio],
   ["Letter", letter],
-  ["Facing pages", facing],
-  ["Commonplace book", commonplace],
+  ["Word cloud", wordCloud],
 ])
 function control(name, label, fn, pressed) {
   const b = button("tm-control", icon(name), fn, label)
@@ -38,8 +37,8 @@ export function mount(root, { table, open }) {
   const frame = el("div", "tm")
   root.replaceChildren(frame)
   const marked = new Set()
-  let states = new Map(),
-    medium = "Newspaper",
+  const states = new Map()
+  let medium = "Newspaper",
     id,
     panel = "",
     query = "",
@@ -336,14 +335,7 @@ export function mount(root, { table, open }) {
       const ids = new Set(next.rows.map((r) => r.id))
       for (const key of marked) if (!ids.has(key)) marked.delete(key)
       if (!ids.has(id)) panel = ""
-      if (table.rows.some((r) => !ids.has(r.id))) {
-        const notes = states.get("Commonplace book")?.annotations
-        states = new Map()
-        if (notes)
-          states.set("Commonplace book", {
-            annotations: new Map([...notes].filter(([key]) => ids.has(key))),
-          })
-      }
+      if (table.rows.some((r) => !ids.has(r.id))) states.clear()
       table = next
       model = project(table, choices)
       error = ""
