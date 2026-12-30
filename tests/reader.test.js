@@ -68,10 +68,12 @@ test("Property mapping follows type and IDs, skips URLs, preserves zeroes and us
   assert.equal(project(table, { date: "" }).records[0].date, "")
 })
 
-test("All ten media keep the active page and allow opening the original", (t) => {
+test("All nine media keep the active page and allow opening the original", (t) => {
   const h = setup(t)
   h.click('[aria-label="Next record"]')
-  assert.equal(media.size, 10)
+  assert.equal(media.size, 9)
+  assert.ok(media.has("Word cloud"))
+  assert.ok(!media.has("Commonplace book") && !media.has("Facing pages"))
   for (const name of media.keys()) {
     h.choose(name)
     assert.ok(h.get(".tm-stage").childElementCount)
@@ -132,11 +134,66 @@ test("Radio never uses a remote voice and cancels playback on view change", (t) 
 })
 
 test("A one-column database does not need field configuration", (t) => {
-  const h = setup(t, { ...table, columns: table.columns.slice(0, 1), rows: table.rows.slice(0, 1) })
+  const h = setup(t, {
+    ...table,
+    columns: table.columns.slice(0, 1),
+    rows: table.rows.slice(0, 1),
+  })
   for (const name of media.keys()) {
     h.choose(name)
     assert.ok(h.get(".tm-stage"))
     assert.equal(h.get(".tm-current").textContent, "Oak")
     assert.ok(h.get('[aria-label="Next record"]').disabled)
   }
+})
+
+test("Word cloud counts records once, follows searches and opens original pages", (t) => {
+  const h = setup(t)
+  h.choose("Word cloud")
+  assert.ok(h.get('[aria-label="Oak · 1 record"]'))
+  assert.ok(h.get('[aria-label="North · 3 records"]'))
+  assert.doesNotMatch(h.get(".tm-cloud").textContent, /about|https|example/)
+  h.click('[aria-label="Fir · 1 record"]')
+  assert.equal(h.get(".tm-current").textContent, "Fir")
+  assert.equal(h.get(".tm-word-matches .tm-result").textContent, "Fir")
+  h.click('[aria-label="Open Fir"]')
+  assert.deepEqual(h.opened, ["row1"])
+  h.click(".tm-word-matches .tm-result")
+  assert.match(h.get(".tm-details").textContent, /Notes about Fir/)
+  h.click('[aria-label="Close details"]')
+  h.click('[aria-label="Clear word"]')
+  assert.ok(!h.get(".tm-word-matches"))
+  h.click('[aria-label="Find records"]')
+  const input = h.get("input")
+  input.value = "oak"
+  input.dispatchEvent(new window.Event("input"))
+  h.click(".tm-result")
+  assert.ok(h.get('[aria-label="North · 1 record"]'))
+  assert.doesNotMatch(h.get(".tm-cloud").textContent, /Fir|Elm/)
+  h.click('[aria-label="Oak · 1 record"]')
+  h.reader.update({ ...table, rows: [table.rows[2]] })
+  h.click('[aria-label="Clear search"]')
+  assert.ok(!h.get(".tm-word-matches"))
+  assert.doesNotMatch(h.root.textContent, /Oak/)
+})
+
+test("Word cloud normalizes accents and case, skips links and handles wordless records", (t) => {
+  const source = {
+    ...table,
+    columns: table.columns.slice(0, 1),
+    rows: ["Café, café! 東京", "CAFE\u0301 https://example.com <img>", "123"].map((t, i) => ({
+      id: String(i),
+      values: { t },
+    })),
+  }
+  const h = setup(t, source)
+  h.choose("Word cloud")
+  assert.ok(h.get('[aria-label="東京 · 1 record"]'))
+  h.click('[aria-label="Café · 2 records"]')
+  assert.equal(h.root.querySelectorAll(".tm-word-matches .tm-result").length, 2)
+  assert.ok(!h.get(".tm-stage img"))
+  h.click('[aria-label="Café · 2 records"]')
+  assert.ok(!h.get(".tm-word-matches"))
+  h.reader.update({ ...source, rows: [source.rows[2]] })
+  assert.match(h.get(".tm-empty").textContent, /No words/)
 })
