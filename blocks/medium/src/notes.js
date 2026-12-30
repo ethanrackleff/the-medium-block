@@ -61,7 +61,8 @@ export function cards(ctx) {
 }
 
 // Keep long sources bounded while following the same record across media.
-function spread(ctx, ordered, size, render) {
+function feedPage(ctx, ordered) {
+  const size = 5
   const start = Math.floor(ordered.findIndex((row) => row.id === ctx.current.id) / size) * size
   const visible = ordered.slice(start, start + size)
   const pages = el("div", "tm-note-pages")
@@ -81,8 +82,8 @@ function spread(ctx, ordered, size, render) {
       el("span", "", start + 1 + "–" + (start + visible.length) + " / " + ordered.length),
     )
   }
-  const items = visible.map((row, offset) => {
-    const entry = render(ctx, row, start + offset)
+  const items = visible.map((row) => {
+    const entry = post(ctx, row)
     if (row.id === ctx.current.id) entry.setAttribute("aria-current", "true")
     return entry
   })
@@ -142,60 +143,128 @@ export function feed(ctx) {
   if (rows.length === 1) return el("section", "tm-feed", post(ctx, rows[0]))
   const tabs = el("div", "tm-feed-tabs")
   for (const mode of dated ? ["Newest", "Source", "Shuffle"] : ["Source", "Shuffle"]) {
-    const tab = button("tm-feed-order", mode === "Shuffle" ? label("shuffle", mode) : mode, () => {
-      state.order = mode
-      if (mode === "Shuffle") state.ranks = shuffled(rows)
-      const first = ordered()[0]
-      if (first.id === ctx.current.id) ctx.refresh()
-      else ctx.select(first.id)
-    })
+    const tab = button(
+      "tm-feed-order",
+      mode === "Shuffle" ? label("shuffle", mode) : mode,
+      () => {
+        state.order = mode
+        if (mode === "Shuffle") state.ranks = shuffled(rows)
+        const first = ordered()[0]
+        if (first.id === ctx.current.id) ctx.refresh()
+        else ctx.select(first.id)
+      },
+    )
     tab.setAttribute("aria-pressed", String(mode === state.order))
     tabs.append(tab)
   }
-  const { items, pages } = spread(ctx, ordered(), 5, post)
+  const { items, pages } = feedPage(ctx, ordered())
   return el("section", "tm-feed", el("div", "tm-note-head", tabs, pages), ...items)
 }
 
-function excerpt(ctx, row, i) {
-  const book = ctx.state.annotations
-  const source = button(
-    "tm-common-source",
-    el("span", "", clip(row.title, 96), icon("arrow")),
-    () => ctx.inspect(row.id),
-  )
-  const text = el("div", "tm-common-entry")
-  if (row.summary) {
-    text.append(el("blockquote", "", clip(row.summary, 340)), source)
-  } else {
-    text.append(source)
-    const caption = [row.group, row.date].filter(Boolean).join(" · ")
-    if (caption) text.append(el("small", "", clip(caption, 90)))
-  }
-  const note = el("textarea", "tm-common-note")
-  note.rows = 3
-  note.placeholder = "Margin note…"
-  note.setAttribute("aria-label", "Margin note for " + row.title)
-  note.value = book.get(row.id) || ""
-  note.addEventListener("input", () => {
-    if (note.value) book.set(row.id, note.value)
-    else book.delete(row.id)
-  })
-  return el(
-    "article",
-    "tm-common-leaf",
-    el("div", "tm-common-mark", number(i + 1), mark(ctx, row)),
-    text,
-    note,
-  )
+const stopWords = new Set(
+  (
+    "a about all am an and are as at be been but by can do for from had has have he her here " +
+    "his how i if in into is it it's its me more my no not of on or our out she so some than " +
+    "that the their them then there these they this to up us was we were what when which who " +
+    "will with would you your"
+  ).split(" "),
+)
+
+function terms(text) {
+  const clean = text.normalize("NFC").replace(/(?:https?:\/\/|www\.)\S+|\S+@\S+/gi, " ")
+  return clean.match(/\p{L}[\p{L}\p{M}\p{N}]*(?:['’\-][\p{L}\p{M}\p{N}]+)*/gu) || []
 }
 
-export function commonplace(ctx) {
-  ctx.state.annotations ??= new Map()
-  const { items, pages } = spread(ctx, ctx.rows, 4, excerpt)
-  return el(
-    "section",
-    "tm-common",
-    el("div", "tm-note-head", el("span", "tm-common-caption", "Notes stay in this session"), pages),
-    ...items,
-  )
+function vocabulary(rows) {
+  const entries = new Map()
+  for (const row of rows) {
+    const seen = new Set()
+    // Count each record once, even when a word also appears in its tags.
+    for (const field of [row.title, ...row.tags, row.summary]) {
+      for (const word of terms(field)) {
+        const key = word.toLowerCase().replaceAll("’", "'").replace(/'s$/, "")
+        if (key.length > 36 || stopWords.has(key) || seen.has(key)) continue
+        seen.add(key)
+        if (!entries.has(key))
+          entries.set(key, { key, word: word.replace(/['’]s$/i, ""), rows: [] })
+        entries.get(key).rows.push(row)
+      }
+    }
+  }
+  return [...entries.values()].sort((a, b) => b.rows.length - a.rows.length).slice(0, 40)
+}
+
+export function wordCloud(ctx) {
+  const { state, current } = ctx
+  const words = vocabulary(ctx.rows)
+  if (!words.length) return el("p", "tm-empty", "No words in these titles, excerpts or tags.")
+  const selected = words.find((entry) => entry.key === state.word)
+  if (!selected) delete state.word
+  const page = el("section", "tm-words")
+  const cloud = el("div", "tm-cloud")
+  const peak = words[0].rows.length
+  // Place the most frequent terms in the middle of the wrapping rows.
+  const layout = []
+  words.forEach((entry, rank) => {
+    if (rank % 2) layout.unshift(entry)
+    else layout.push(entry)
+  })
+  for (const entry of layout) {
+    const { key, word, rows } = entry
+    const count = rows.length
+    const weight = peak === 1 ? 0.42 : Math.log(count) / Math.log(peak)
+    const b = button(
+      "tm-word",
+      word,
+      () => {
+        state.word = entry === selected ? undefined : key
+        if (state.word && !rows.includes(current)) ctx.select(rows[0].id)
+        else ctx.refresh()
+      },
+      word + " · " + count + (count === 1 ? " record" : " records"),
+    )
+    b.style.setProperty("--weight", weight.toFixed(3))
+    b.setAttribute("aria-pressed", String(entry === selected))
+    if (!selected && rows.includes(current)) b.classList.add("tm-word-current")
+    cloud.append(b)
+  }
+  page.append(cloud)
+  if (selected) {
+    const list = el("div", "tm-word-matches")
+    const heading = el(
+      "div",
+      "tm-flex",
+      el("strong", "", selected.word),
+      el(
+        "span",
+        "",
+        selected.rows.length + (selected.rows.length === 1 ? " record" : " records"),
+      ),
+      button(
+        "tm-control",
+        icon("close"),
+        () => {
+          delete state.word
+          ctx.refresh()
+        },
+        "Clear word",
+      ),
+    )
+    list.append(heading)
+    for (const row of selected.rows) {
+      const focus = button("tm-result", el("span", "", row.title), () => ctx.inspect(row.id))
+      if (row === current) focus.setAttribute("aria-current", "true")
+      const open = button(
+        "tm-control",
+        icon("arrow"),
+        () => ctx.open(row.id),
+        "Open " + row.title,
+      )
+      list.append(el("div", "tm-flex", focus, open))
+    }
+    page.append(list)
+  } else {
+    page.append(el("p", "tm-word-hint", "Choose a word to see its records."))
+  }
+  return page
 }
