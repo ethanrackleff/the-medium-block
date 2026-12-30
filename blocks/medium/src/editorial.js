@@ -1,4 +1,4 @@
-import { el, button, clip, icon } from "./dom.js"
+import { el, button, clip } from "./dom.js"
 
 const number = (n) => String(n).padStart(2, "0")
 const span = (cls, ...content) => el("span", cls, ...content)
@@ -109,82 +109,4 @@ export function letter(ctx) {
   }
   paper.append(el("p", "tm-signature", "Yours,", el("br", ""), el("em", "", "The Medium")))
   return el("div", "tm-letter-tray", paper)
-}
-
-function pageTitle(ctx, row) {
-  if (!row) return el("th", "", "A second entry is needed.")
-  return el(
-    "th",
-    "",
-    button("tm-book-title", clip(row.title, 94), () => ctx.open(row.id), "Open " + row.title),
-  )
-}
-
-function fields(row) {
-  const entries = new Map(row.props.map((p) => [p.label, p.value]))
-  if (!entries.size && row.summary) entries.set("Excerpt", row.summary)
-  return entries
-}
-
-function pairTools(ctx, other) {
-  const tools = el("div", "tm-pair-tools")
-  const choices = ctx.rows.filter((r) => r.id !== ctx.current.id)
-  const candidates = choices.filter((r) => r.id !== other.id)
-  const swap = () => {
-    ctx.state.partner = ctx.current.id
-    ctx.select(other.id)
-  }
-  tools.append(button("tm-pair-action", "Swap", swap, "Swap pages"))
-  if (candidates.length) {
-    const chooser = el("select", "tm-choose-page")
-    chooser.setAttribute("aria-label", "Choose right page")
-    for (const row of choices) {
-      const option = el("option", "", clip(row.title, 100))
-      option.value = row.id
-      option.selected = row.id === other.id
-      chooser.append(option)
-    }
-    chooser.addEventListener("change", () => {
-      ctx.state.partner = chooser.value
-      ctx.refresh()
-    })
-    const shuffle = button(
-      "tm-pair-action",
-      icon("shuffle"),
-      () => {
-        ctx.state.partner = candidates[Math.floor(Math.random() * candidates.length)].id
-        ctx.refresh()
-      },
-      "Shuffle right page",
-    )
-    tools.append(chooser, shuffle)
-  }
-  return tools
-}
-
-export function facing(ctx) {
-  const { current, rows, state } = ctx
-  const other =
-    rows.find((r) => r.id === state.partner && r.id !== current.id) ||
-    (rows.length > 1 ? rows[(ctx.index + 1) % rows.length] : null)
-  const left = fields(current)
-  const right = other ? fields(other) : new Map()
-  const labels = [...new Set([...left.keys(), ...right.keys()])]
-  const sheet = el(
-    "table",
-    "tm-spread",
-    el("thead", "", el("tr", "", pageTitle(ctx, current), pageTitle(ctx, other))),
-  )
-  sheet.setAttribute("aria-label", "Facing pages")
-  const body = el("tbody", "")
-  for (const label of labels) {
-    const a = left.get(label),
-      b = right.get(label)
-    const cell = (value) =>
-      el("td", "", span("tm-imprint", label), span("", value ? clip(value, 230) : "—"))
-    body.append(el("tr", a && a === b ? "tm-shared" : "", cell(a), cell(b)))
-  }
-  const folio = (record) => el("td", "", record ? number(rows.indexOf(record) + 1) : "")
-  sheet.append(body, el("tfoot", "", el("tr", "", folio(current), folio(other))))
-  return el("div", "tm-facing", sheet, other ? pairTools(ctx, other) : null)
 }

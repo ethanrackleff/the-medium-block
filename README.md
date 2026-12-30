@@ -1,6 +1,6 @@
 # The Medium
 
-A read-only [Notion custom block](https://developers.notion.com/custom-blocks/overview) for experiencing a database in ten different media. Pick a record and switch media to keep following it.
+A read-only [Notion custom block](https://developers.notion.com/custom-blocks/overview) for experiencing a database in nine different media. Pick a record and switch media to keep following it.
 
 ## Try it in Notion
 
@@ -31,8 +31,9 @@ Use **npm run dev** for the local Notion dev shell. Keep the generated workers.j
 | Atlas | Follow shared properties or adjacent titles. |
 | Radio | Listen with a local device voice or read the transcript. |
 | Letter | Read a templated letter with links to other entries. |
-| Facing pages | Compare two records, swap sides or shuffle one page. |
-| Commonplace book | Collect excerpts and write margin notes. |
+| Word cloud | Choose a word to see the records that use it in their title, excerpt or tags. |
+
+Larger words appear in more records. Each record counts once per word. Search and saved filters also narrow the cloud.
 
 Use the sliders to change the excerpt, grouping or date field. Search covers all loaded properties. Click the current title for details or the arrow to open the page in Notion.
 
@@ -40,6 +41,6 @@ Use the sliders to change the excerpt, grouping or date field. Search covers all
 
 The Worker asks for page.read on the connected data source only. The block reads up to 999 active rows and flags partial results. It uses visible row properties, including any drafts the viewer can read. It does not read page bodies or send data to an AI service. Illustrations are procedural. Letters use deterministic text and source fields. Radio requires a local speech voice and starts only on request.
 
-Bookmarks, shelf order and notes live in memory. They are cleared on reload or reconnection. The block makes no database writes and requests no external origins.
+Bookmarks, shelf order and word selections live in memory. They are cleared on reload or reconnection. The block makes no database writes and requests no external origins.
 
 [Block setup](https://developers.notion.com/custom-blocks/quickstart) · [Permissions](https://developers.notion.com/custom-blocks/guides/security)

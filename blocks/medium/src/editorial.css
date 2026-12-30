@@ -1,6 +1,5 @@
 .tm .tm-press,
-.tm .tm-letter-tray,
-.tm .tm-facing {
+.tm .tm-letter-tray {
   --leaf: color-mix(in srgb, var(--paper) 96%, var(--accent));
   --gutter: clamp(12px, 3cqw, 28px);
   font: 16px/1.45 var(--serif);
@@ -73,8 +72,7 @@
   letter-spacing: -0.042em;
   line-height: 1.02;
 }
-.tm .tm-press button:hover .tm-headline,
-.tm .tm-book-title:hover {
+.tm .tm-press button:hover .tm-headline {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.12em;
@@ -194,106 +192,6 @@
   font-size: 1.25em;
 }
 
-/* Facing pages */
-.tm .tm-spread {
-  border-collapse: separate;
-  border-spacing: 0;
-  table-layout: fixed;
-  width: 100%;
-  background: var(--leaf);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-.tm .tm-spread :is(th, td) {
-  width: 50%;
-  padding: 9px var(--gutter);
-  vertical-align: top;
-  text-align: left;
-  font: inherit;
-  font-size: clamp(15px, 2.5cqw, 18px);
-  color: inherit;
-}
-.tm .tm-spread :is(th, td):first-child {
-  border-right: 1px solid var(--line);
-  background: linear-gradient(
-    to left,
-    color-mix(in srgb, var(--ink) 7%, transparent),
-    transparent 13px
-  );
-}
-.tm .tm-spread :is(th, td):last-child {
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--ink) 5%, transparent),
-    transparent 13px
-  );
-}
-.tm .tm-spread th {
-  padding-block: clamp(28px, 5cqw, 50px) 20px;
-  height: 112px;
-  vertical-align: middle;
-}
-.tm .tm-book-title {
-  display: block;
-  text-align: left;
-  width: 100%;
-  font: bold clamp(21px, 4cqw, 41px)/1.1 var(--serif);
-  letter-spacing: -0.035em;
-}
-.tm .tm-spread .tm-imprint {
-  margin-bottom: 3px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-.tm .tm-shared .tm-imprint {
-  color: var(--accent);
-}
-.tm .tm-shared td span:last-child {
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-}
-.tm .tm-spread tfoot td {
-  font: italic 15px var(--serif);
-  padding-block: 25px 16px;
-  color: var(--muted);
-}
-.tm .tm-spread tfoot td:last-child {
-  text-align: right;
-}
-.tm .tm-pair-tools {
-  margin-top: 10px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.tm .tm-pair-action,
-.tm .tm-choose-page {
-  padding: 6px 8px;
-  font: 13px var(--sans);
-  color: var(--ink);
-  border-radius: 4px;
-  background: transparent;
-  border: 0;
-  min-height: 32px;
-}
-.tm .tm-pair-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-}
-.tm .tm-choose-page {
-  margin-left: auto;
-  max-width: 58%;
-  text-overflow: ellipsis;
-}
-.tm .tm-choose-page option {
-  color: var(--ink);
-  background: var(--paper);
-}
-.tm .tm-pair-action:hover,
-.tm .tm-choose-page:hover {
-  background: var(--soft);
-}
 @container (max-width: 520px) {
   .tm .tm-columns {
     grid-template-columns: minmax(0, 1fr);
@@ -309,15 +207,5 @@
   }
   .tm .tm-nameplate .tm-imprint {
     display: none;
-  }
-  .tm .tm-spread .tm-imprint {
-    letter-spacing: 0.03em;
-  }
-}
-@media (pointer: coarse) {
-  .tm .tm-pair-action,
-  .tm .tm-choose-page {
-    min-height: 44px;
-    min-width: 44px;
   }
 }

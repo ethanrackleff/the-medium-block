@@ -9,7 +9,7 @@ worker.customBlock("medium", {
   output: "dist",
   name: "The Medium",
   slashCommand: "medium",
-  description: "Read one database in ten forms, from a newspaper to a bookshelf.",
+  description: "Read one database in nine forms, from a newspaper to a word cloud.",
   dataSources: {
     records: { name: "Records", description: "Choose the database you want to explore." },
   },
