@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env*
+workers.json
+.ntn/
+.notion/
+*.log
+data/
+.DS_Store
+coverage/
