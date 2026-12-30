@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test, { after } from "node:test"
 import { JSDOM } from "jsdom"
-import { newspaper, letter, facing } from "../blocks/medium/src/editorial.js"
-import { cards, feed, commonplace } from "../blocks/medium/src/notes.js"
+import { newspaper, letter } from "../blocks/medium/src/editorial.js"
+import { cards, feed } from "../blocks/medium/src/notes.js"
 import { shelf, museum, atlas } from "../blocks/medium/src/spatial.js"
 
 const { window } = new JSDOM()
@@ -33,7 +33,6 @@ function reader(size = 6) {
     groupLabel: "Type",
     refresh() {},
     inspect: (id) => (ctx.inspected = id),
-    open: (id) => (ctx.opened = id),
     toggle: (id) => ctx.marked.add(id),
     select(id) {
       ctx.index = rows.findIndex((row) => row.id === id)
@@ -44,7 +43,7 @@ function reader(size = 6) {
 }
 
 test("Each medium safely renders a one-column source at both size limits", () => {
-  const media = [newspaper, letter, facing, cards, feed, commonplace, shelf, museum, atlas]
+  const media = [newspaper, letter, cards, feed, shelf, museum, atlas]
   for (const size of [1, 999]) {
     const ctx = reader(size)
     ctx.select(String(size - 1))
@@ -75,32 +74,24 @@ test("A brief becomes the lead and letter references select related records", ()
   assert.equal(ctx.current.id, "4")
 })
 
-test("The right page can be chosen, swapped, shuffled and opened", () => {
-  const ctx = reader(3)
-  const menu = facing(ctx).querySelector("select")
-  menu.value = "2"
-  menu.dispatchEvent(new window.Event("change"))
-  facing(ctx).querySelector('[aria-label="Swap pages"]').click()
-  assert.equal(ctx.current.id, "2")
-  facing(ctx).querySelector('[aria-label="Shuffle right page"]').click()
-  facing(ctx).querySelectorAll(".tm-book-title")[1].click()
-  assert.equal(ctx.opened, "1")
-})
-
-test("Cards conceal the next answer and margin notes stay with their record", () => {
+test("Cards conceal the next answer", () => {
   const ctx = reader()
   ctx.current.summary = "Answer"
   cards(ctx).querySelector(".tm-card-flip").click()
   assert.match(cards(ctx).textContent, /Answer/)
   ctx.select("1")
   assert.ok(cards(ctx).querySelector(".tm-card-question"))
-  const note = commonplace(ctx).querySelector("textarea")
-  note.value = "Revisit"
-  note.dispatchEvent(new window.Event("input"))
-  commonplace(ctx).querySelector('[aria-label="Next page"]').click()
-  assert.equal(commonplace(ctx).querySelector("textarea").value, "")
-  ctx.select("0")
-  assert.equal(commonplace(ctx).querySelector("textarea").value, "Revisit")
+})
+
+test("Feed pagination selects the first record on each page", () => {
+  const ctx = reader()
+  feed(ctx).querySelector('[aria-label="Next page"]').click()
+  assert.equal(ctx.current.id, "5")
+  const last = feed(ctx)
+  assert.equal(last.querySelector('[aria-label="Next page"]').disabled, true)
+  assert.ok(last.querySelector('[aria-current="true"]').textContent.includes(ctx.current.title))
+  last.querySelector('[aria-label="Previous page"]').click()
+  assert.equal(ctx.current.id, "0")
 })
 
 test("Feed sorts dated entries before undated ones and marks the displayed row", () => {
