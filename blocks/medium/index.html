@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The Medium</title>
+    <style>
+      body { margin: 0 }
+      #notice {
+        padding: 12px;
+        font: 14px/1.5 ui-sans-serif, system-ui, sans-serif;
+        color: var(--content-secondary, currentColor);
+        background: var(--bg-secondary, transparent);
+      }
+      #notice button { margin-inline-start: 8px; font: inherit; color: inherit; cursor: pointer }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="notice" role="status">Loading The Medium…</div>
+      <div id="reader"></div>
+    </div>
+    <script type="module" src="./src/index.js"></script>
+  </body>
+</html>
